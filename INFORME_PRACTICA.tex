@@ -1,0 +1,559 @@
+\documentclass[11pt, a4paper]{article}
+
+% --- CODIFICACIÓN E IDIOMA ---
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[spanish, es-tabla]{babel}
+
+% --- MÁRGENES Y TIPOGRAFÍA ---
+\usepackage[top=2.5cm, bottom=2.5cm, left=2.5cm, right=2.5cm]{geometry}
+\usepackage{lmodern}
+\renewcommand{\familydefault}{\sfdefault} % Fuente sans-serif moderna (opcional: comenta esta línea para usar serif clásica)
+\usepackage{microtype}
+\usepackage{setspace}
+\onehalfspacing
+
+% --- COLORES, ENCABEZADOS Y CAJAS ---
+\usepackage{xcolor}
+\definecolor{azulCorp}{RGB}{24, 58, 98}
+\definecolor{grisTexto}{RGB}{60, 60, 60}
+\definecolor{fondoCaja}{RGB}{244, 247, 250}
+
+\usepackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{azulCorp}}{\thesection.}{0.5em}{}[\titlerule]
+\titleformat{\subsection}{\large\bfseries\color{grisTexto}}{\thesubsection}{0.5em}{}
+
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{\small\textcolor{gray}{Informe Técnico / Ejecutivo}}
+\rhead{\small\textcolor{gray}{\today}}
+\cfoot{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+% --- TABLAS, GRÁFICOS Y ENLACES ---
+\usepackage{booktabs}
+\usepackage{tabularx}
+\usepackage{graphicx}
+\usepackage{float}
+\usepackage[most]{tcolorbox}
+\usepackage[colorlinks=true, linkcolor=azulCorp, urlcolor=azulCorp, citecolor=azulCorp]{hyperref}
+
+% --- PAQUETES ADICIONALES REQUERIDOS POR EL CONTENIDO ---
+% (el cuerpo del informe incluye código fuente y un dataset de 50 filas)
+\usepackage{listings}
+\usepackage{longtable}
+
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  breaklines=true,
+  frame=single,
+  framerule=0.4pt,
+  rulecolor=\color{gray!55},
+  backgroundcolor=\color{fondoCaja},
+  xleftmargin=0.6em,
+  xrightmargin=0.6em,
+  keywordstyle=\color{azulCorp}\bfseries,
+  commentstyle=\color{green!50!black}\itshape,
+  stringstyle=\color{red!70!black},
+  showstringspaces=false,
+  numbers=left,
+  numberstyle=\tiny\color{gray},
+  numbersep=6pt,
+  captionpos=b,
+  extendedchars=true
+}
+
+% --- ENTORNOS PERSONALIZADOS ---
+\newtcolorbox{resumenejecutivo}{
+    colback=fondoCaja,
+    colframe=azulCorp,
+    boxrule=0pt,
+    leftrule=3pt,
+    arc=0pt,
+    left=10pt, right=10pt, top=8pt, bottom=8pt,
+    title={\textbf{\color{azulCorp}RESUMEN EJECUTIVO}},
+    attach title to upper={\par\vspace{4pt}}
+}
+
+\begin{document}
+
+% --- PORTADA ---
+\begin{titlepage}
+    \centering
+    \vspace*{1.5cm}
+    % \includegraphics[width=4cm]{logo.png}\par\vspace{1cm} % Descomenta para añadir logotipo
+    {\scshape\LARGE Universidad Nacional del Altiplano \par}
+    \vspace{0.5cm}
+    {\scshape\large Tecnologías Emergentes — Apache Spark \par}
+    \vspace{2.5cm}
+    
+    {\color{azulCorp}\rule{\linewidth}{1.5pt}}\par\vspace{0.5cm}
+    {\Huge\bfseries Implementación y validación de un clúster Apache Spark Standalone en dos equipos Windows \par}
+    \vspace{0.3cm}
+    {\Large\color{grisTexto} Análisis distribuido de 50 registros académicos · Práctica 02 \par}
+    \vspace{0.5cm}
+    {\color{azulCorp}\rule{\linewidth}{1.5pt}}\par
+    
+    \vfill
+    
+    \begin{flushleft}
+        \large
+        \textbf{Elaborado por:} Equipo de laboratorio — Tecnologías Emergentes \\
+        \textbf{Dirigido a:} Comité académico y equipo técnico de replicación \\
+        \textbf{Código / Versión:} INF-2026-02 (v1.0) \\
+        \textbf{Lugar y Fecha:} Puno, \today
+    \end{flushleft}
+\end{titlepage}
+
+% --- ÍNDICE ---
+\tableofcontents
+\newpage
+
+% --- 1. RESUMEN EJECUTIVO ---
+\begin{resumenejecutivo}
+El presente informe evalúa la implementación y validación de un clúster Apache Spark Standalone integrado por dos computadoras Windows conectadas mediante el hotspot de un celular, ejecutado el 20 de noviembre de 2026 entre las 15:04 y las 15:08 h. La PC 1 (\texttt{172.20.214.57}) operó como Master y Driver, y la PC 2 (\texttt{172.20.214.29}) como Worker y Executor, sobre la subred \texttt{172.20.214.0/24}. El job procesó 50 registros académicos en 4 particiones y 12 stages sin fallos, con un único Worker \texttt{ALIVE} de 2 cores y 2.0 GiB. Los resultados reprodujeron íntegramente la referencia de la Práctica 02: 17/17/16 registros por escuela, promedios 10.53/11.35/12.81, 29 aprobados, 21 desaprobados, promedio general 11.54 y correlación 0.8158, cerrando con \texttt{VERIFICACION: OK}. Se resolvieron cuatro incidencias propias del entorno distribuido: ruta del CSV inexistente en el ejecutor, intérprete Python del Driver propagado a la PC 2, HTTP 468 en el puerto 6066 y aislamiento del hotspot. La recomendación principal es mantener la paralelización de datos en el Driver y resolver el intérprete Python por \texttt{PATH} en cada equipo, además de completar las cinco capturas pendientes antes de la entrega final.
+\end{resumenejecutivo}
+
+\vspace{0.5cm}
+
+% --- 2. INTRODUCCIÓN Y CONTEXTO ---
+\section{Introducción y Contexto}
+\subsection{Antecedentes}
+La Práctica 02 planteaba trasladar un análisis Spark de una sola máquina a un clú Standalone de dos PCs Windows. El escenario anterior funcionaba en un único equipo, pero al incorporar la PC 2 aparecieron fallos que no tenían equivalente local: el ejecutor remoto no encontraba el CSV y recibía una ruta absoluta de Python perteneciente a la PC 1. El trabajo se realizó con PySpark 4.3.0, Java 21 y Python 3.13.17, sobre Windows 11 en ambos equipos, con \texttt{winutils.exe} en \path{C:\hadoop\bin} y el proyecto en \path{C:\spark-lab}. El periodo evaluado comprende la sesión del 20 de noviembre de 2026, con ejecución final entre las 15:04 y las 15:08 h.
+
+\begin{table}[H]
+    \centering
+    \caption{Roles, direcciones y servicios verificados por equipo.}
+    \label{tab:topologia}
+    \begin{tabularx}{\textwidth}{lXX}
+        \toprule
+        \textbf{Concepto} & \textbf{PC 1} & \textbf{PC 2} \\
+        \midrule
+        Dirección IP & \texttt{172.20.214.57} & \texttt{172.20.214.29} \\
+        Red y gateway & \texttt{/24} & \texttt{/24} · \texttt{172.20.214.166} \\
+        Procesos & Master, Driver, servidor web & Worker, Executor \\
+        Servicios & 7077, 8080, 4040, 5001, 5002, 8000 & 8081, 5002 \\
+        Recursos & — & 2 cores, 2.0 GiB \\
+        Datos & Copia local del CSV & No requiere el CSV en disco \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La URL de conexión fue \texttt{spark://172.20.214.57:7077}. El Master UI registró 1 Worker \texttt{ALIVE}; los cores ocupados pasaron de 0 en reposo a 2 durante el job. El Executor 0 se ubicó en \texttt{172.20.214.29:5002}, con identificador \texttt{app-20261120150410-0004/0} sobre el Worker \texttt{worker-20261120150106-172.20.214.29-53229}.
+
+\subsection{Objetivos y Alcance}
+\begin{itemize}
+    \item \textbf{Objetivo general:} configurar y validar un clúster Spark Standalone de dos PCs Windows para el análisis distribuido de 50 registros académicos, reproduciendo los resultados de referencia.
+    \item \textbf{Objetivos específicos:} verificar Java 21, Python 3.13, PySpark 4.3.0 y \texttt{winutils.exe}; centralizar la configuración en \texttt{.env}; detectar la subred del hotspot y abrir el firewall; confirmar el registro del Worker y la asignación del Executor; calcular y contrastar todas las métricas; documentar las soluciones aplicadas.
+    \item \textbf{Alcance:} incluye la arquitectura, la ejecución, los resultados, las incidencias resueltas y la guía de replicación. Quedan fuera del estudio la optimización de rendimiento, la alta disponibilidad y la medición de probabilidades de riesgo, para las que no se dispone de datos.
+\end{itemize}
+
+% --- 3. METODOLOGÍA ---
+\section{Metodología}
+Las fuentes de información fueron el archivo \texttt{estudiantes\_50\_windows.csv} (50 registros), la salida de consola de \texttt{ejecutar.ps1}, el payload \texttt{POST /api/resultados}, la interfaz Master UI, la Worker UI, la API REST del Driver y el monitor en vivo. El CSV se leyó en el Driver con \texttt{csv.DictReader} y se paralelizó con \texttt{createDataFrame(...)} y \texttt{repartition(4)}; de este modo los datos viajan serializados en las tareas y la PC 2 no necesita una copia local del archivo.
+
+La configuración se separó en dos naturalezas para evitar que una ruta de una máquina se propagara a la otra.
+
+\begin{table}[H]
+    \centering
+    \caption{Clasificación de la configuración según su ámbito.}
+    \label{tab:config}
+    \begin{tabularx}{\textwidth}{lXX}
+        \toprule
+        \textbf{Ámbito} & \textbf{Variables representativas} & \textbf{Regla} \\
+        \midrule
+        Clúster (común) & IPs, puertos 7077/8080/8081/4040/5001/5002, \texttt{FIREWALL\_SUBRED}, cores y memoria & Valores idénticos en el \texttt{.env} de ambas PCs \\
+        Máquina (local) & \texttt{SPARK\_HOME}, \texttt{JAVA\_HOME}, \texttt{PYSPARK\_PYTHON}, \texttt{HADOOP\_HOME}, rutas del CSV y del script & Valores propios de cada equipo \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+La conectividad se validó con ping entre PCs, puertos 135 y 445 abiertos y \texttt{Test-NetConnection 172.20.214.29 -Port 8081} = \texttt{True} (HTTP 200). El monitor, disponible en \url{http://172.20.214.57:8000/dashboard_vivo.html}, combinó tres fuentes de observación y dos canales de datos.
+
+\begin{table}[H]
+    \centering
+    \caption{Fuentes del monitor en vivo.}
+    \label{tab:fuentes}
+    \begin{tabularx}{\textwidth}{lX}
+        \toprule
+        \textbf{Fuente} & \textbf{Aportación} \\
+        \midrule
+        Master UI (8080) & Workers ALIVE/DEAD, cores, memoria y aplicaciones \\
+        Worker UI (8081) & Executors locales, cores ocupados y tareas \\
+        REST del Driver (4040) & Stages, jobs y tareas \\
+        \texttt{POST /api/evento} & Línea de tiempo enviada por el job \\
+        \texttt{POST /api/resultados} & Métricas calculadas, persistentes tras el cierre de la app \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+El criterio de evaluación fue la coincidencia exacta con los valores de la Práctica 02 y la emisión de \texttt{VERIFICACION: OK}. Como limitación del levantamiento se registró la ausencia de cinco capturas de pantalla; se reportan los valores observados, sin estimar ni inferir cifras adicionales.
+
+% --- 4. RESULTADOS Y ANÁLISIS ---
+\section{Resultados y Análisis}
+\subsection{Estadísticas por escuela}
+\begin{table}[H]
+    \centering
+    \caption{Registros y promedios por escuela.}
+    \label{tab:escuelas}
+    \begin{tabularx}{\textwidth}{X c c c c}
+        \toprule
+        \textbf{Escuela} & \textbf{Total} & \textbf{Promedio} & \textbf{Máximo} & \textbf{Mínimo} \\
+        \midrule
+        Estadística & 17 & 10.53 & 19 & 0 \\
+        Informática & 17 & 11.35 & 20 & 1 \\
+        Matemática  & 16 & 12.81 & 20 & 3 \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+Los valores exactos previos al redondeo fueron 10.529411764705882, 11.352941176470589 y 12.8125. La consulta SQL ordenada devolvió Matemática (12.81), Informática (11.35) y Estadística (10.53). Se clasificó como aprobado toda nota mayor o igual que 11.
+
+\subsection{Comparativa de indicadores clave}
+La tabla~\ref{tab:kpis} contrasta lo obtenido con la referencia de la Práctica 02. Todas las filas coincidieron.
+
+\begin{table}[H]
+    \centering
+    \caption{Comparativa de indicadores clave frente a la referencia de la Práctica 02.}
+    \label{tab:kpis}
+    \begin{tabularx}{\textwidth}{X c c c}
+        \toprule
+        \textbf{Indicador} & \textbf{Obtenido} & \textbf{Referencia} & \textbf{Coincidencia} \\
+        \midrule
+        Total de registros & 50 & 50 & Sí \\
+        Registros por escuela & 17/17/16 & 17/17/16 & Sí \\
+        Promedios por escuela & 10.53/11.35/12.81 & 10.53/11.35/12.81 & Sí \\
+        Aprobados / desaprobados & 29/21 & 29/21 & Sí \\
+        Promedio general & 11.54 & 11.54 & Sí \\
+        Correlación (Horas\_Estudio, Nota) & 0.8158 & 0.8158 & Sí \\
+        Particiones & 4 & 4 & Sí \\
+        Stages sin fallos & 12 & 12 & Sí \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\subsection{Evidencia del monitoreo en vivo}
+La figura~\ref{fig:dashboard} muestra el estado del clúster, los stages, los ejecutores, la línea de tiempo de eventos y los resultados ya recibidos en el monitor.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.48\textwidth,height=0.62\textheight,keepaspectratio]{capturas/05_dashboard_vivo.png}
+    \caption{Monitor en vivo del clúster. Captura del 20/11/2026, 15:08:54 (1860 × 3386 px).}
+    \label{fig:dashboard}
+\end{figure}
+
+\subsection{Causas de las incidencias}
+Los fallos críticos compartían una causa conceptual: en Spark Standalone sobre Windows no existe sistema de archivos compartido ni un entorno homogéneo entre máquinas. Todo lo que el Driver considera local puede terminar cruzando la red dentro de las tareas.
+
+\begin{table}[H]
+    \centering
+    \caption{Incidencias, causas y soluciones aplicadas.}
+    \label{tab:incidencias}
+    \begin{tabularx}{\textwidth}{cXX}
+        \toprule
+        \textbf{\#} & \textbf{Síntoma y causa} & \textbf{Solución aplicada} \\
+        \midrule
+        1 & Error de archivo no existente con ruta temporal de la PC 1. El CSV no existe en el ejecutor remoto. & Leer el CSV en el Driver y paralelizar las filas con \texttt{repartition(4)}; los datos viajan serializados. \\
+        2 & \texttt{CreateProcess error=2}: la ruta de Python de la PC 1 llega a la PC 2 y prevalece sobre el entorno del Worker. & Forzar \texttt{PYSPARK\_PYTHON=python}, \texttt{PYSPARK\_DRIVER\_PYTHON} y \texttt{spark.pyspark.python}; el Worker usa \texttt{Get-Command python}. \\
+        3 & HTTP 468 en la API REST del puerto 6066. & Monitor basado en 8080/8081/4040 con \texttt{POST /api/evento} y \texttt{POST /api/resultados}. \\
+        4 & PCs sin visibilidad mutua por aislamiento del hotspot. & Desactivar el aislamiento de clientes y abrir los puertos para \texttt{172.20.214.0/24}. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+% --- 5. RIESGOS Y OPORTUNIDADES ---
+\section{Riesgos y Limitaciones Detectadas}
+\begin{table}[H]
+    \centering
+    \caption{Brechas detectadas, impacto y evidencia disponible.}
+    \label{tab:riesgos}
+    \begin{tabularx}{\textwidth}{X c c X}
+        \toprule
+        \textbf{Riesgo o brecha} & \textbf{Impacto} & \textbf{Probabilidad} & \textbf{Evidencia y alcance} \\
+        \midrule
+        Evidencia gráfica incompleta & Alto & No estimada & Solo \texttt{05\_dashboard\_vivo.png}; faltan las capturas 01, 02, 03, 04 y 06. \\
+        Dependencia del hotspot & Medio & No estimada & Subred \texttt{172.20.214.0/24}, gateway \texttt{172.20.214.166}; un cambio de red exige repetir detección y firewall. \\
+        API REST 6066 no disponible & Medio & No estimada & HTTP 468 observada; descartada como fuente del monitor. \\
+        Sin sistema de archivos compartido & Alto & No estimada & Las rutas locales fallaron en la PC 2; prohíbe soluciones con unidades compartidas. \\
+        Entorno no homogéneo & Alto & No estimada & Diferencia de rutas de Python entre PCs; las rutas absolutas no son portables. \\
+        Un único Worker registrado & Bajo & No estimada & Master UI mostró 1 Worker \texttt{ALIVE}; sin evidencia de tolerancia a fallos. \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+\textbf{Nota metodológica.} No se dispone de información para estimar probabilidades, por lo que esa columna se consigna como ``No estimada'' y se sustituye por la evidencia observada, en lugar de asumir un valor. Los mensajes \texttt{Connection reset} al cierre corresponden a la desconexión normal del Executor al detenerse el \texttt{SparkContext}; del mismo modo, el monitor marca la fuente 4040 como ``sin conexión'' tras finalizar la aplicación, pero conserva el último estado y los resultados. Ninguno de estos comportamientos invalida los resultados reportados.
+
+% --- 6. CONCLUSIONES Y RECOMENDACIONES ---
+\section{Conclusiones y Recomendaciones}
+\subsection{Conclusiones}
+\begin{itemize}
+    \item Se construyó y validó un clúster Spark Standalone de dos PCs Windows sobre hotspot, con Master/Driver en la PC 1 y Worker/Executor en la PC 2.
+    \item El procesamiento de los 50 registros se completó en 4 particiones y 12 stages sin fallos, utilizando los 2 cores de la PC 2.
+    \item Todas las métricas coincidieron con la referencia, incluido el cierre \texttt{VERIFICACION: OK}.
+    \item La centralización en \texttt{.env} permitió pasar de una PC a dos sin modificar el código del job.
+    \item Se resolvieron los fallos propios del entorno distribuido: ruta del CSV, ruta de Python y disponibilidad de la API REST del Driver.
+    \item El comportamiento no estándar de PySpark 4.x quedó documentado y mitigado mediante resolución del intérprete por \texttt{PATH}.
+    \item El monitor en vivo cumplió su función de observabilidad sin introducir dependencias externas al proyecto.
+\end{itemize}
+
+\subsection{Plan de Acción Recomendado}
+Los plazos son sugerencias de planificación y los responsables se indican por rol, no por persona.
+
+\begin{table}[H]
+    \centering
+    \caption{Hoja de ruta y acciones sugeridas.}
+    \label{tab:acciones}
+    \begin{tabularx}{\textwidth}{X l l c}
+        \toprule
+        \textbf{Acción recomendada} & \textbf{Responsable} & \textbf{Plazo (sugerido)} & \textbf{Prioridad} \\
+        \midrule
+        Resolver Python por \texttt{PATH} en cada PC y verificar el mensaje del Worker al arrancar & Operador PC 2 & Corto plazo & Alta \\
+        Mantener la paralelización de filas en el Driver; no reintroducir rutas compartidas & Desarrollador del job & Corto plazo & Alta \\
+        Completar las cinco capturas pendientes y regenerar el informe & Operador del laboratorio & Corto plazo & Alta \\
+        Repetir detección de red y firewall tras cada cambio de hotspot & Operador PC 1 & Mediano plazo & Media \\
+        Conservar el monitor en 8080/8081/4040 con \texttt{POST}; no reintroducir el 6066 & Responsable del dashboard & Mediano plazo & Media \\
+        Registrar versiones de Python, Java y PySpark por equipo en el \texttt{.env} & Equipo de replicación & Mediano plazo & Baja \\
+        \bottomrule
+    \end{tabularx}
+\end{table}
+
+El procedimiento mínimo de replicación es: copiar el proyecto a \path{C:\spark-lab} en ambas PCs; instalar Python 3.13, PySpark 4.3.0, Java 21 y \texttt{winutils.exe}; completar las IPs en cada \texttt{.env}; desactivar el aislamiento del hotspot y abrir el firewall para la subred; arrancar Master, monitor y Worker; verificar 1 Worker \texttt{ALIVE}, Executor en \texttt{<IP\_PC2>:5002}, stages completándose y verificación correcta. El detalle operativo está en \texttt{GUIA\_2\_PC\_WINDOWS.md}, sección 11.1.
+
+% --- ANEXOS ---
+\appendix
+\clearpage
+\section{Anexos y Soporte Técnico}
+
+\subsection{Característica no estándar: PySpark 4.x}
+En PySpark 4.x, la clase \texttt{SparkContext} determina el intérprete de los workers Python de este modo:
+
+\begin{lstlisting}[language=Python,caption={Origen del ejecutable Python en PySpark 4.x.},label=lst:python_exec]
+self.pythonExec = os.environ.get("PYSPARK_PYTHON", "python3")
+\end{lstlisting}
+
+Ese valor se incluye en \texttt{SimplePythonFunction}, es decir, viaja dentro de cada tarea que el Driver envía al ejecutor. Por ello, la variable definida en el proceso del Driver prevalece sobre la configuración local del Worker, incluso después de reiniciar la PC 2. La corrección aplicada se muestra en el listado~\ref{lst:correccion}.
+
+\begin{lstlisting}[language=Python,caption={Corrección portable aplicada en el Driver.},label=lst:correccion]
+import sys
+os.environ["PYSPARK_PYTHON"] = "python"
+os.environ["PYSPARK_DRIVER_PYTHON"] = sys.executable
+constructor = constructor.config("spark.pyspark.python", "python")
+\end{lstlisting}
+
+\subsection{Característica no estándar: monitor sin dependencias}
+El monitor web se implementó exclusivamente con los módulos \texttt{http.server} y \texttt{urllib} de la biblioteca estándar de Python, sin Flask ni \texttt{requests}. Su rasgo distintivo es conservar los resultados aunque la UI 4040 desaparezca al finalizar la aplicación, algo que las interfaces nativas de Spark no ofrecen. Las fuentes y canales se listaron en la tabla~\ref{tab:fuentes}.
+
+\subsection{Dataset completo de 50 registros}
+\begin{longtable}{@{}rrlrrr@{}}
+    \caption{Registros académicos procesados.}\label{tab:dataset}\\
+    \toprule
+    \textbf{ID} & \textbf{Nombre} & \textbf{Escuela} & \textbf{Sem.} & \textbf{Horas} & \textbf{Nota} \\
+    \midrule
+    \endfirsthead
+    \multicolumn{6}{c}{\tablename\ \thetable{} (continuación)}\\
+    \toprule
+    \textbf{ID} & \textbf{Nombre} & \textbf{Escuela} & \textbf{Sem.} & \textbf{Horas} & \textbf{Nota} \\
+    \midrule
+    \endhead
+    \bottomrule
+    \endlastfoot
+1 & Ana 1 & Estadística & 4 & 21 & 18 \\
+2 & Luis 2 & Informática & 3 & 8 & 12 \\
+3 & María 3 & Matemática & 9 & 24 & 19 \\
+4 & Pedro 4 & Estadística & 10 & 3 & 9 \\
+5 & Rosa 5 & Informática & 4 & 14 & 12 \\
+6 & Juan 6 & Matemática & 10 & 17 & 13 \\
+7 & Lucía 7 & Estadística & 9 & 1 & 1 \\
+8 & Carlos 8 & Informática & 4 & 14 & 9 \\
+9 & Elena 9 & Matemática & 1 & 15 & 7 \\
+10 & José 10 & Estadística & 3 & 25 & 13 \\
+11 & Ana 11 & Informática & 4 & 23 & 13 \\
+12 & Luis 12 & Matemática & 6 & 25 & 17 \\
+13 & María 13 & Estadística & 6 & 4 & 8 \\
+14 & Pedro 14 & Informática & 5 & 20 & 14 \\
+15 & Rosa 15 & Matemática & 2 & 26 & 19 \\
+16 & Juan 16 & Estadística & 7 & 30 & 19 \\
+17 & Lucía 17 & Informática & 10 & 3 & 1 \\
+18 & Carlos 18 & Matemática & 6 & 29 & 16 \\
+19 & Elena 19 & Estadística & 4 & 19 & 14 \\
+20 & José 20 & Informática & 5 & 25 & 17 \\
+21 & Ana 21 & Matemática & 7 & 3 & 10 \\
+22 & Luis 22 & Estadística & 8 & 9 & 4 \\
+23 & María 23 & Informática & 6 & 21 & 15 \\
+24 & Pedro 24 & Matemática & 5 & 7 & 6 \\
+25 & Rosa 25 & Estadística & 10 & 23 & 19 \\
+26 & Juan 26 & Informática & 3 & 21 & 12 \\
+27 & Lucía 27 & Matemática & 7 & 18 & 13 \\
+28 & Carlos 28 & Estadística & 9 & 9 & 7 \\
+29 & Elena 29 & Informática & 1 & 8 & 6 \\
+30 & José 30 & Matemática & 1 & 8 & 3 \\
+31 & Ana 31 & Estadística & 4 & 26 & 15 \\
+32 & Luis 32 & Informática & 10 & 30 & 20 \\
+33 & María 33 & Matemática & 8 & 29 & 17 \\
+34 & Pedro 34 & Estadística & 8 & 13 & 9 \\
+35 & Rosa 35 & Informática & 9 & 5 & 7 \\
+36 & Juan 36 & Matemática & 5 & 18 & 15 \\
+37 & Lucía 37 & Estadística & 7 & 24 & 10 \\
+38 & Carlos 38 & Informática & 4 & 12 & 7 \\
+39 & Elena 39 & Matemática & 1 & 5 & 6 \\
+40 & José 40 & Estadística & 2 & 28 & 17 \\
+41 & Ana 41 & Informática & 7 & 5 & 3 \\
+42 & Luis 42 & Matemática & 2 & 20 & 10 \\
+43 & María 43 & Estadística & 9 & 13 & 3 \\
+44 & Pedro 44 & Informática & 9 & 9 & 16 \\
+45 & Rosa 45 & Matemática & 2 & 28 & 20 \\
+46 & Juan 46 & Estadística & 9 & 22 & 13 \\
+47 & Lucía 47 & Informática & 2 & 25 & 15 \\
+48 & Carlos 48 & Matemática & 7 & 10 & 14 \\
+49 & Elena 49 & Estadística & 5 & 6 & 0 \\
+50 & José 50 & Informática & 3 & 17 & 14 \\
+\end{longtable}
+
+\subsection{Archivo \texttt{.env} utilizado}
+\begin{lstlisting}[language={},caption={Configuración activa.},label=lst:env]
+SPARK_MASTER_IP=172.20.214.57
+SPARK_WORKER_IP=172.20.214.29
+SPARK_MASTER_PORT=7077
+SPARK_MASTER_WEBUI_PORT=8080
+SPARK_WORKER_WEBUI_PORT=8081
+SPARK_DRIVER_UI_PORT=4040
+FIREWALL_SUBRED=172.20.214.0/24
+SPARK_MASTER_URL=
+SPARK_DRIVER_HOST=
+SPARK_DEPLOY_MODE=client
+SPARK_DRIVER_PORT=5001
+SPARK_BLOCKMANAGER_PORT=5002
+SPARK_CORES_MAX=2
+SPARK_EXECUTOR_MEMORY=1g
+SPARK_WORKER_CORES=2
+SPARK_WORKER_MEMORY=2g
+APP_NAME=Laboratorio_Windows_50
+SPARK_HOME=C:\Users\Pleyer\AppData\Local\Programs\Python\Python313\Lib\site-packages\pyspark
+JAVA_HOME=C:\Program Files\Microsoft\jdk-21.0.13.21-hotspot\
+PYSPARK_PYTHON=C:\Users\Pleyer\AppData\Local\Programs\Python\Python313\python.exe
+HADOOP_HOME=C:\hadoop
+CSV_PATH=estudiantes_50_windows.csv
+SCRIPT_PATH=analisis_spark_2pc.py
+PYTHONIOENCODING=utf-8
+PAUSA_EVIDENCIA_SEG=0
+GENERAR_DASHBOARD=true
+DASHBOARD_ARCHIVO=dashboard.html
+DASHBOARD_PORT=8000
+DASHBOARD_HOST=127.0.0.1
+DASHBOARD_EN_VIVO=true
+DASHBOARD_REFRESH_MS=2000
+\end{lstlisting}
+
+\textbf{Nota.} \texttt{PYSPARK\_PYTHON} conserva la ruta local de la PC 1 para lanzar el Driver, pero el código la sobrescribe con \texttt{python} antes de crear el \texttt{SparkContext}; cada ejecutor resuelve su intérprete por su propio \texttt{PATH}.
+
+\subsection{Salida completa de la ejecución final}
+\begin{lstlisting}[language={},caption={Salida de \texttt{ejecutar.ps1}.},label=lst:salida]
+[.env] configuracion cargada: C:\spark-lab\.env
+
+=== EJECUTAR ===
+Master       : spark://172.20.214.57:7077
+Driver host  : 172.20.214.57
+Script       : C:\spark-lab\analisis_spark_2pc.py
+Driver UI    : http://172.20.214.57:4040 (mientras corre)
+
+======================================================================
+ARCHIVO_ENV: C:\spark-lab\.env
+APP_NAME   : Laboratorio_Windows_50
+MASTER_URL : spark://172.20.214.57:7077
+DRIVER_IP  : 172.20.214.57
+CSV        : C:\spark-lab\estudiantes_50_windows.csv
+======================================================================
+26/11/20 15:04:08 INFO SparkContext: Running Spark version 4.3.0
+26/11/20 15:04:08 INFO SparkContext: OS info Windows 11, 10.0, amd64
+26/11/20 15:04:08 INFO SparkContext: Java version 21.0.13.0.2+1-LTS
+26/11/20 15:04:10 INFO StandaloneSchedulerBackend: Connected to Spark cluster
+with app ID app-20261120150410-0004
+26/11/20 15:04:10 INFO StandaloneAppClient$ClientEndpoint: Executor added:
+app-20261120150410-0004/0 on worker-20261120150106-172.20.214.29-53229
+with 2 core(s)
+26/11/20 15:04:13 INFO BlockManagerMasterEndpoint: Registering block manager
+172.20.214.29:5002 with 434.4 MiB RAM
+
+--- Primeros 10 registros ---
++---+--------+-----------+--------+-------------+----+
+|ID |Nombre  |Escuela    |Semestre|Horas_Estudio|Nota|
++---+--------+-----------+--------+-------------+----+
+|21 |Ana 21  |Matematica |7       |3            |10  |
+|25 |Rosa 25 |Estadistica|10      |23           |19  |
+|13 |Maria 13|Estadistica|6       |4            |8   |
+|16 |Juan 16 |Estadistica|7       |30           |19  |
+|9  |Elena 9 |Matematica |1       |15           |7   |
+|24 |Pedro 24|Matematica |5       |7            |6   |
+|29 |Elena 29|Informatica|1       |8            |6   |
+|31 |Ana 31  |Estadistica|4       |26           |15  |
+|44 |Pedro 44|Informatica|9       |9            |16  |
+|46 |Juan 46 |Estadistica|9       |22           |13  |
++---+--------+-----------+--------+-------------+----+
+only showing top 10 rows
+TOTAL: 50
+
+--- Estadisticas por escuela ---
++-----------+-----+------------------+------+------+
+|    Escuela|Total|          Promedio|Maximo|Minimo|
++-----------+-----+------------------+------+------+
+|Estadistica|   17|10.529411764705882|    19|     0|
+|Informatica|   17|11.352941176470589|    20|     1|
+| Matematica|   16|           12.8125|    20|     3|
++-----------+-----+------------------+------+------+
+
+--- Aprobados / Desaprobados (nota >= 11) ---
++-----------+-----+
+|  Condicion|count|
++-----------+-----+
+|   Aprobado|   29|
+|Desaprobado|   21|
++-----------+-----+
+
+--- Consulta SQL ---
++-----------+--------+
+|    Escuela|Promedio|
++-----------+--------+
+| Matematica|   12.81|
+|Informatica|   11.35|
+|Estadistica|   10.53|
++-----------+--------+
+
+CORRELACION (Horas_Estudio, Nota): 0.8158
+PARTICIONES: 4
+PROMEDIO GENERAL: 11.54
+VERIFICACION: OK - resultados coinciden con la Practica 02
+======================================================================
+DASHBOARD: C:\spark-lab\dashboard.html
+\end{lstlisting}
+
+\subsection{JSON de resultados enviado al monitor}
+\begin{lstlisting}[language={},caption={Payload de \texttt{POST /api/resultados}.},label=lst:json]
+{
+  "app_name": "Laboratorio_Windows_50",
+  "timestamp": "2026-11-20 15:04:53",
+  "spark_version": "4.3.0",
+  "python_version": "3.13.17",
+  "deploy_mode": "client",
+  "master_url": "spark://172.20.214.57:7077",
+  "master_ip": "172.20.214.57",
+  "worker_ip": "172.20.214.29",
+  "master_ui": "http://172.20.214.57:8080",
+  "worker_ui": "http://172.20.214.29:8081",
+  "driver_ui": "http://172.20.214.57:4040",
+  "total": 50,
+  "por_escuela": [
+    {"escuela": "Estadistica", "total": 17, "promedio": 10.53, "maximo": 19, "minimo": 0},
+    {"escuela": "Informatica", "total": 17, "promedio": 11.35, "maximo": 20, "minimo": 1},
+    {"escuela": "Matematica", "total": 16, "promedio": 12.81, "maximo": 20, "minimo": 3}
+  ],
+  "aprobados": 29,
+  "desaprobados": 21,
+  "promedio_general": 11.54,
+  "correlacion": 0.8158,
+  "particiones": 4,
+  "verificacion_ok": true
+}
+\end{lstlisting}
+
+\end{document}

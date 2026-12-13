@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Dashboard Spark - Practica 02</title>
+<style>
+  :root{
+    --bg:#0d1220; --card:#161f31; --card2:#1b2540; --line:#2a3854;
+    --txt:#eaf0fb; --muted:#9aabc7; --accent:#ff7043; --accent2:#ffc266;
+    --ok:#34d399; --bad:#f87171; --blue:#60a5fa;
+  }
+  *{box-sizing:border-box}
+  body{
+    margin:0; color:var(--txt);
+    background:radial-gradient(900px 500px at 15% -10%,rgba(255,112,67,.18),transparent 60%),
+                radial-gradient(700px 500px at 100% 0%,rgba(96,165,250,.14),transparent 55%),var(--bg);
+    font-family:Segoe UI,Inter,system-ui,-apple-system,sans-serif;
+  }
+  .wrap{max-width:1120px;margin:0 auto;padding:36px 22px 64px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:26px}
+  h1{margin:0;font-size:30px;letter-spacing:-.5px}
+  h1 span{color:var(--accent)}
+  .sub{color:var(--muted);margin-top:8px;font-size:14px}
+  .badge{display:inline-flex;align-items:center;gap:8px;background:#1d2b44;border:1px solid var(--line);
+    border-radius:999px;padding:7px 14px;font-size:12px;color:var(--muted)}
+  .badge b{color:var(--txt)}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
+  .topo{display:grid;gap:14px;align-items:center;margin-bottom:20px}
+  .node{background:linear-gradient(150deg,var(--card2),var(--card));border:1px solid var(--line);
+    border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
+  .node b{font-size:15px;color:var(--accent2)}
+  .node small{color:var(--muted);font-size:12px}
+  .node code{font-size:13px;color:var(--blue);word-break:break-all}
+  .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+  .chip{font-size:10px;background:#0f1a2e;border:1px solid var(--line);color:var(--muted);
+    border-radius:6px;padding:3px 7px}
+  .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(165px,1fr));gap:14px;margin-bottom:20px}
+  .kpi{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px}
+  .kpi .label{color:var(--muted);font-size:12px;text-transform:uppercase;letter-spacing:.8px}
+  .kpi .value{font-size:30px;font-weight:700;margin-top:8px}
+  .kpi .foot{font-size:11px;color:var(--muted);margin-top:4px}
+  .accent{color:var(--accent)} .green{color:var(--ok)} .red{color:var(--bad)} .blue{color:var(--blue)}
+  .grid{display:grid;grid-template-columns:1.5fr 1fr;gap:14px;margin-bottom:20px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:20px}
+  .card h2{margin:0 0 18px;font-size:14px;letter-spacing:.6px;text-transform:uppercase;color:var(--muted)}
+  .bar-row{margin-bottom:16px}
+  .bar-row:last-child{margin-bottom:0}
+  .bar-head{display:flex;justify-content:space-between;font-size:13px;margin-bottom:7px}
+  .bar-head b{color:var(--accent2)}
+  .bar-track{height:12px;background:#0f1a2e;border-radius:99px;overflow:hidden}
+  .bar-fill{height:100%;border-radius:99px;background:linear-gradient(90deg,var(--accent),var(--accent2))}
+  .donut-wrap{display:flex;align-items:center;gap:22px;flex-wrap:wrap}
+  .donut{position:relative;width:158px;height:158px;border-radius:50%;flex:none;
+    background:conic-gradient(var(--ok) 0 var(--p),#3a4761 var(--p) 100%)}
+  .donut:after{content:"";position:absolute;inset:24px;border-radius:50%;background:var(--card)}
+  .donut-label{position:absolute;inset:0;display:grid;place-items:center;z-index:1;font-size:26px;font-weight:700}
+  .legend{font-size:13px;line-height:2}
+  .legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:8px}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;color:var(--muted);font-weight:600;padding:10px 12px;border-bottom:1px solid var(--line)}
+  td{padding:11px 12px;border-bottom:1px solid #202c43}
+  tr:last-child td{border-bottom:none}
+  td.num{text-align:right;font-variant-numeric:tabular-nums}
+  .links{display:flex;gap:10px;flex-wrap:wrap;margin-top:18px}
+  .links a{font-size:12px;text-decoration:none;color:var(--blue);border:1px solid var(--line);
+    border-radius:8px;padding:7px 11px;background:#101b2f}
+  .links a:hover{border-color:var(--blue)}
+  footer{margin-top:24px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
+  .verified{color:var(--ok);font-weight:600} .review{color:var(--bad);font-weight:600}
+  @media print{body{background:#fff;color:#111}.card,.node,.kpi{break-inside:avoid}}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.topo{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>Apache Spark <span>· Clúster Standalone</span></h1>
+      <div class="sub" id="subtitulo"></div>
+    </div>
+    <div class="badge"><span class="dot"></span><b id="estado"></b></div>
+  </header>
+
+  <section class="topo" id="topologia"></section>
+
+  <section class="kpis" id="kpis"></section>
+
+  <section class="grid">
+    <div class="card">
+      <h2>Promedio por escuela</h2>
+      <div id="barras"></div>
+    </div>
+    <div class="card">
+      <h2>Aprobados / Desaprobados</h2>
+      <div class="donut-wrap">
+        <div class="donut" id="donut"><div class="donut-label" id="donut-label"></div></div>
+        <div class="legend" id="leyenda"></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Detalle por escuela</h2>
+    <table>
+      <thead><tr><th>Escuela</th><th class="num">Registros</th><th class="num">Promedio</th>
+        <th class="num">Máximo</th><th class="num">Mínimo</th></tr></thead>
+      <tbody id="tabla"></tbody>
+    </table>
+    <div class="links" id="links"></div>
+  </section>
+
+  <footer>
+    <span id="pie-izq"></span>
+    <span id="pie-der"></span>
+  </footer>
+</div>
+
+<script>
+const DATOS = __DATOS__;
+const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+
+document.getElementById('subtitulo').textContent =
+  DATOS.app_name + '  |  ' + DATOS.total + ' registros  |  ' + DATOS.timestamp;
+document.getElementById('estado').textContent = DATOS.verificacion_ok ? 'VERIFICACION OK' : 'REVISAR RESULTADOS';
+document.getElementById('estado').style.color = DATOS.verificacion_ok ? '#34d399' : '#f87171';
+
+/* --- Topología dinámica (1 Master + N Workers) --- */
+const topo = document.getElementById('topologia');
+let html = '';
+/* Master */
+html += '<div class="node"><b>PC 1 · Master + Driver</b>';
+html += '<code>' + esc(DATOS.master_url) + '</code>';
+html += '<div class="chips">'
+  + ['7077 Master','8080 UI','5001 Driver','5002 BlockManager','4040 Driver UI']
+    .map(x => '<span class="chip">' + x + '</span>').join('')
+  + '</div></div>';
+/* Workers */
+const workerIPs = (DATOS.worker_ips || []).filter(ip => ip);
+const baseWorkerUIPort = DATOS.worker_ui ? parseInt(DATOS.worker_ui.split(':').pop()) : 8081;
+workerIPs.forEach((ip, i) => {
+  html += '<div class="node"><b>PC ' + (i + 2) + ' · Worker / Executor</b>';
+  html += '<code>' + esc(ip) + ':' + baseWorkerUIPort + '</code>';
+  html += '<div class="chips">'
+    + ['8081 Worker UI','Executor JVM','PYSPARK_PYTHON'].map(x => '<span class="chip">' + x + '</span>').join('')
+    + '</div></div>';
+});
+topo.innerHTML = html;
+
+const kpis = [
+  ['Estudiantes', DATOS.total, 'registros procesados', 'blue'],
+  ['Promedio general', DATOS.promedio_general.toFixed(2), 'escala 0-20', 'accent'],
+  ['Aprobados', DATOS.aprobados, 'nota >= 11', 'green'],
+  ['Desaprobados', DATOS.desaprobados, 'nota < 11', 'red'],
+  ['Correlacion', DATOS.correlacion.toFixed(4), 'horas vs nota', 'accent'],
+  ['Particiones', DATOS.particiones, 'DataFrame RDD', 'blue']
+];
+document.getElementById('kpis').innerHTML = kpis.map(k =>
+  '<div class="kpi"><div class="label">' + k[0] + '</div><div class="value ' + k[3] + '">' +
+  esc(k[1]) + '</div><div class="foot">' + k[2] + '</div></div>').join('');
+
+const escuelas = DATOS.por_escuela.slice().sort((a,b) => b.promedio - a.promedio);
+const maxProm = Math.max.apply(null, escuelas.map(e => e.promedio));
+document.getElementById('barras').innerHTML = escuelas.map(e =>
+  '<div class="bar-row"><div class="bar-head"><span>' + esc(e.escuela) +
+  '</span><b>' + e.promedio.toFixed(2) + '</b></div><div class="bar-track"><div class="bar-fill" style="width:' +
+  (e.promedio / maxProm * 100).toFixed(1) + '%"></div></div></div>').join('');
+
+const pct = DATOS.total ? (DATOS.aprobados / DATOS.total * 100) : 0;
+document.getElementById('donut').style.setProperty('--p', pct.toFixed(1) + '%');
+document.getElementById('donut-label').textContent = pct.toFixed(0) + '%';
+document.getElementById('leyenda').innerHTML =
+  '<div><i style="background:#34d399"></i> Aprobados: <b>' + DATOS.aprobados + '</b></div>' +
+  '<div><i style="background:#3a4761"></i> Desaprobados: <b>' + DATOS.desaprobados + '</b></div>' +
+  '<div style="color:#9aabc7">Total: ' + DATOS.total + '</div>';
+
+document.getElementById('tabla').innerHTML = escuelas.map(e =>
+  '<tr><td>' + esc(e.escuela) + '</td><td class="num">' + e.total +
+  '</td><td class="num">' + e.promedio.toFixed(2) + '</td><td class="num">' + e.maximo +
+  '</td><td class="num">' + e.minimo + '</td></tr>').join('');
+
+/* Enlaces dinámicos */
+const links = document.getElementById('links');
+let linksHtml = '<a href="' + esc(DATOS.master_ui) + '" target="_blank">Master UI</a>';
+workerIPs.forEach((ip, i) => {
+  linksHtml += '<a href="http://' + esc(ip) + ':' + baseWorkerUIPort + '" target="_blank">Worker ' + (i+2) + ' UI</a>';
+});
+linksHtml += '<a href="' + esc(DATOS.driver_ui) + '" target="_blank">Driver UI (4040)</a>';
+links.innerHTML = linksHtml;
+
+document.getElementById('pie-izq').textContent =
+  'Spark ' + DATOS.spark_version + ' · Python ' + DATOS.python_version + ' · ' + DATOS.deploy_mode;
+document.getElementById('pie-der').innerHTML = DATOS.verificacion_ok
+  ? '<span class="verified">Resultados validados contra la Practica 02</span>'
+  : '<span class="review">Resultados fuera de lo esperado</span>';
+</script>
+</body>
+</html>

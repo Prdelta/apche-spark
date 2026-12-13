@@ -1,0 +1,21 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# LaTeX (artefactos de compilacion)
+*.aux
+*.log
+*.out
+*.toc
+*.synctex.gz
+
+# Sistema
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Logs del dashboard
+*.pid

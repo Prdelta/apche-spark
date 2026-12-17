@@ -26,13 +26,12 @@
     border-radius:999px;padding:7px 14px;font-size:12px;color:var(--muted)}
   .badge b{color:var(--txt)}
   .dot{width:8px;height:8px;border-radius:50%;background:var(--ok);box-shadow:0 0 12px var(--ok)}
-  .topo{display:grid;grid-template-columns:1fr auto 1fr;gap:14px;align-items:center;margin-bottom:20px}
+  .topo{display:grid;gap:14px;align-items:center;margin-bottom:20px}
   .node{background:linear-gradient(150deg,var(--card2),var(--card));border:1px solid var(--line);
     border-radius:16px;padding:18px 20px;display:flex;flex-direction:column;gap:6px}
   .node b{font-size:15px;color:var(--accent2)}
   .node small{color:var(--muted);font-size:12px}
   .node code{font-size:13px;color:var(--blue);word-break:break-all}
-  .arrow{font-size:30px;color:var(--accent)}
   .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
   .chip{font-size:10px;background:#0f1a2e;border:1px solid var(--line);color:var(--muted);
     border-radius:6px;padding:3px 7px}
@@ -70,32 +69,20 @@
   footer{margin-top:24px;color:var(--muted);font-size:11px;display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px}
   .verified{color:var(--ok);font-weight:600} .review{color:var(--bad);font-weight:600}
   @media print{body{background:#fff;color:#111}.card,.node,.kpi{break-inside:avoid}}
-  @media(max-width:760px){.grid{grid-template-columns:1fr}.topo{grid-template-columns:1fr}.arrow{transform:rotate(90deg);text-align:center}}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}.topo{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
     <div>
-      <h1>Apache Spark <span>· Clúster 2 PCs</span></h1>
+      <h1>Apache Spark <span>· Clúster Standalone</span></h1>
       <div class="sub" id="subtitulo"></div>
     </div>
     <div class="badge"><span class="dot"></span><b id="estado"></b></div>
   </header>
 
-  <section class="topo">
-    <div class="node">
-      <b>PC 1 · Master + Driver</b>
-      <code id="master-url"></code>
-      <div class="chips" id="chips-master"></div>
-    </div>
-    <div class="arrow">&#8594;</div>
-    <div class="node">
-      <b>PC 2 · Worker / Executor</b>
-      <code id="worker-ip"></code>
-      <div class="chips" id="chips-worker"></div>
-    </div>
-  </section>
+  <section class="topo" id="topologia"></section>
 
   <section class="kpis" id="kpis"></section>
 
@@ -130,20 +117,35 @@
 </div>
 
 <script>
-const DATOS = {"app_name": "Laboratorio_Windows_50", "timestamp": "2026-11-20 12:02:33", "spark_version": "4.3.0", "python_version": "3.13.17", "deploy_mode": "client", "master_url": "spark://127.0.0.1:7077", "master_ip": "127.0.0.1", "worker_ip": "127.0.0.1", "master_ui": "http://127.0.0.1:8080", "worker_ui": "http://127.0.0.1:8081", "driver_ui": "http://127.0.0.1:4040", "total": 50, "por_escuela": [{"escuela": "Estadística", "total": 17, "promedio": 10.53, "maximo": 19, "minimo": 0}, {"escuela": "Informática", "total": 17, "promedio": 11.35, "maximo": 20, "minimo": 1}, {"escuela": "Matemática", "total": 16, "promedio": 12.81, "maximo": 20, "minimo": 3}], "aprobados": 29, "desaprobados": 21, "promedio_general": 11.54, "correlacion": 0.8158, "particiones": 1, "verificacion_ok": true};
+const DATOS = {"app_name": "Laboratorio_Windows_50", "timestamp": "2026-12-16 18:00:14", "spark_version": "4.3.0", "python_version": "3.13.17", "deploy_mode": "client", "master_url": "spark://10.69.21.57:7077", "master_ip": "10.69.21.57", "worker_ips": ["10.69.21.137", "10.69.21.11", "10.69.21.198"], "master_ui": "http://10.69.21.57:8080", "worker_ui": "http://10.69.21.137:8081", "driver_ui": "http://10.69.21.57:4040", "total": 50, "por_escuela": [{"escuela": "Estadística", "total": 17, "promedio": 10.53, "maximo": 19, "minimo": 0}, {"escuela": "Informática", "total": 17, "promedio": 11.35, "maximo": 20, "minimo": 1}, {"escuela": "Matemática", "total": 16, "promedio": 12.81, "maximo": 20, "minimo": 3}], "aprobados": 29, "desaprobados": 21, "promedio_general": 11.54, "correlacion": 0.8158, "particiones": 4, "verificacion_ok": true};
 const esc = s => String(s).replace(/[&<>]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 
 document.getElementById('subtitulo').textContent =
   DATOS.app_name + '  |  ' + DATOS.total + ' registros  |  ' + DATOS.timestamp;
 document.getElementById('estado').textContent = DATOS.verificacion_ok ? 'VERIFICACION OK' : 'REVISAR RESULTADOS';
 document.getElementById('estado').style.color = DATOS.verificacion_ok ? '#34d399' : '#f87171';
-document.getElementById('master-url').textContent = DATOS.master_url;
-document.getElementById('worker-ip').textContent = DATOS.worker_ip;
-document.getElementById('chips-master').innerHTML =
-  ['7077 Master','8080 UI','5001 Driver','5002 BlockManager','4040 Driver UI']
-    .map(x => '<span class="chip">' + x + '</span>').join('');
-document.getElementById('chips-worker').innerHTML =
-  ['8081 Worker UI','Executor JVM','PYSPARK_PYTHON'].map(x => '<span class="chip">' + x + '</span>').join('');
+
+/* --- Topología dinámica (1 Master + N Workers) --- */
+const topo = document.getElementById('topologia');
+let html = '';
+/* Master */
+html += '<div class="node"><b>PC 1 · Master + Driver</b>';
+html += '<code>' + esc(DATOS.master_url) + '</code>';
+html += '<div class="chips">'
+  + ['7077 Master','8080 UI','5001 Driver','5002 BlockManager','4040 Driver UI']
+    .map(x => '<span class="chip">' + x + '</span>').join('')
+  + '</div></div>';
+/* Workers */
+const workerIPs = (DATOS.worker_ips || []).filter(ip => ip);
+const baseWorkerUIPort = DATOS.worker_ui ? parseInt(DATOS.worker_ui.split(':').pop()) : 8081;
+workerIPs.forEach((ip, i) => {
+  html += '<div class="node"><b>PC ' + (i + 2) + ' · Worker / Executor</b>';
+  html += '<code>' + esc(ip) + ':' + baseWorkerUIPort + '</code>';
+  html += '<div class="chips">'
+    + ['8081 Worker UI','Executor JVM','PYSPARK_PYTHON'].map(x => '<span class="chip">' + x + '</span>').join('')
+    + '</div></div>';
+});
+topo.innerHTML = html;
 
 const kpis = [
   ['Estudiantes', DATOS.total, 'registros procesados', 'blue'],
@@ -177,10 +179,14 @@ document.getElementById('tabla').innerHTML = escuelas.map(e =>
   '</td><td class="num">' + e.promedio.toFixed(2) + '</td><td class="num">' + e.maximo +
   '</td><td class="num">' + e.minimo + '</td></tr>').join('');
 
-document.getElementById('links').innerHTML =
-  '<a href="' + esc(DATOS.master_ui) + '" target="_blank">Master UI</a>' +
-  '<a href="' + esc(DATOS.worker_ui) + '" target="_blank">Worker UI</a>' +
-  '<a href="' + esc(DATOS.driver_ui) + '" target="_blank">Driver UI (4040)</a>';
+/* Enlaces dinámicos */
+const links = document.getElementById('links');
+let linksHtml = '<a href="' + esc(DATOS.master_ui) + '" target="_blank">Master UI</a>';
+workerIPs.forEach((ip, i) => {
+  linksHtml += '<a href="http://' + esc(ip) + ':' + baseWorkerUIPort + '" target="_blank">Worker ' + (i+2) + ' UI</a>';
+});
+linksHtml += '<a href="' + esc(DATOS.driver_ui) + '" target="_blank">Driver UI (4040)</a>';
+links.innerHTML = linksHtml;
 
 document.getElementById('pie-izq').textContent =
   'Spark ' + DATOS.spark_version + ' · Python ' + DATOS.python_version + ' · ' + DATOS.deploy_mode;
